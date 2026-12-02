@@ -358,3 +358,20 @@ SELECT inventory_id, film_id, rental_id FROM rental right join inventory USING(i
 select count(inventory_id), film_id, count(rental_id), title from rental right join inventory using(inventory_id)  right join film using(film_id) group by film_id having count(rental_id) = 0;
 -- en general si estoy usando left joins pues lo más normal es que toda la cadena sea de left porque claro es lo que quiero, y si no al revés claro. puedo coger partes de las tablas con el on, tengo la tabla gigante y ya cojo lo que quiero de las tablas 
 -- con el where, luego agrupo y ya por último filtro esas agrupaciones con having 
+
+
+-- los ejercicios que tenemos que entregar
+-- 21
+WITH pelis_pg AS (select * from film where rating in ("PG","PG-13")), 
+inventory_tienda_1 AS(select * from inventory where store_id = 1)
+SELECT film_id, title,rating, count(inventory_id)
+FROM pelis_pg left join inventory_tienda_1 using(film_id)
+group by film_id
+order by count(inventory_id) ASC, title ASC;
+-- EQUIVALENTE 
+SELECT f.film_id, title,rating,count(inventory_id) AS num_copias
+FROM film f LEFT JOIN inventory i ON (f.film_id = i.film_id) 
+									AND (i.store_id = 1)
+WHERE f.rating IN ("PG","PG-13")
+GROUP BY film_id
+ORDER BY num_copias ASC, title ASC;

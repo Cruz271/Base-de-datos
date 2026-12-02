@@ -66,7 +66,7 @@ SELECT * -- aquí la cosa es que no puedo poner en el select la info de la subco
 -- Consulta 10. Películas de la categoría "Children" — Paso 3.
 
 
--- Consulta 11. Películas de la categoría "Children" — segunda versión con WITH — Paso 3.
+-- Consulta 11. Películas de la categoría "Children" — segunda versión con WITH — Paso 3. HAN HECHO HASTA AQUÍ 	
 
 
 -- Consulta 12. Clientes con al menos un alquiler.
@@ -79,10 +79,11 @@ SELECT * -- aquí la cosa es que no puedo poner en el select la info de la subco
 
 
 -- Consulta 15. Películas sin alquileres con NOT EXISTS — segunda versión con WITH.
-
+select * from rental where rental_id is null;
 
 -- Consulta 16. Películas nunca alquiladas, paso a paso — Paso 1.
 
+select title, count(inventory_id) from film left join inventory using(film_id) group by film_id having count(inventory_id) = 0;
 
 -- Consulta 17. Películas nunca alquiladas, paso a paso — Paso 2.
 
@@ -112,19 +113,71 @@ SELECT * -- aquí la cosa es que no puedo poner en el select la info de la subco
 
 
 -- Consulta 26. Número de alquileres por película.
+select count(rental_id), title from film left join inventory using(film_id) left join rental using(inventory_id) group by film_id;
 
+-- con subconsultas
+SELECT
+f.title,
+	(
+		SELECT COUNT(*)
+        from rental AS r
+        JOIN inventory AS i ON r.inventory_id = i.inventory_id
+        WHERE i.film_id = f.film_id -- ojo piojo: la f hace referencia a una tabla exterior
+	) AS total_rentals
+FROM film AS f;
 
 -- Consulta 27. Número de alquileres por película — segunda versión con WITH.
 
 
 -- Consulta 28. Importe pagado por cada cliente.
+SELECT 
+    customer_id,
+    first_name,
+    last_name,
+    (SELECT 
+            SUM(amount)
+        FROM
+            payment
+        WHERE
+            payment.customer_id = c.customer_id) AS total_pagado
+FROM
+    customer AS c;
 
+-- Para practicar
+/* 1) Muestra cada película junto con el número de copias que tiene en inventario.
+Pista. Mantén la referencia a la película exterior. Dentro solo necesitas la tabla que
+contiene las copias.*/
+select
+title, 
+(select count(inventory_id) from inventory where inventory.film_id= f.film_id) AS num_copias
+from film AS f;
+
+/* 2) Muestra el identificador, el nombre y el apellido de cada actor, junto con la duración
+de la película más larga en la que haya participado. Si un actor no tiene películas, debe
+aparecer con NULL en la columna calculada.
+Comprueba. Si dos películas de un mismo actor comparten la duración máxima, la
+consulta exterior debe seguir devolviendo una sola fila para ese actor.*/
+SELECT 
+    actor_id,
+    CONCAT(first_name, ' ', last_name),
+    (SELECT 
+            max(length)
+        FROM
+            film AS film_dentro
+                JOIN
+            film_actor AS fa_dentro USING (film_id)
+        WHERE
+            actor_fuera.actor_id = fa_dentro.actor_id) AS película_mas_larga
+FROM
+    actor AS actor_fuera;
+    
+    -- saca la duracion de la película más larga del actor 15
+    select actor_id, max(length) from film_actor join film using(film_id) where actor_id = 15;
 
 -- Consulta 29. Importe pagado por cada cliente — segunda versión con WITH.
 
 
 -- Consulta 30. Recuento de películas por categoría.
-
 
 -- Consulta 31. Recuento de películas por categoría — segunda versión con WITH.
 
