@@ -375,3 +375,48 @@ FROM film f LEFT JOIN inventory i ON (f.film_id = i.film_id)
 WHERE f.rating IN ("PG","PG-13")
 GROUP BY film_id
 ORDER BY num_copias ASC, title ASC;
+
+-- ejercicios que hacemos en clase 03/12
+-- Ejercicio 1
+select category_id, count(distinct(film_id))
+from film_category
+group by category_id 
+having count(distinct film_id) >= 65;
+
+SELECT 
+    film_id, title, length
+FROM
+    film
+        JOIN
+    film_category USING (film_id)
+WHERE
+    category_id IN (SELECT 
+            category_id
+        FROM
+            film_category
+        GROUP BY category_id
+        HAVING COUNT(DISTINCT film_id) >= 65)
+ORDER BY title , film_id;
+-- ejercicio 2
+SELECT customer_id
+FROM payment
+GROUP BY customer_id
+HAVING sum(amount) > 180;
+
+select payment_id, customer_id, payment_date, amount
+from payment
+where customer_id IN (SELECT customer_id
+FROM payment
+GROUP BY customer_id
+HAVING sum(amount) > 180)
+order by customer_id, payment_date, payment_id;
+
+-- ejercicio 3
+select num_alquileres, count(customer_id)
+from
+	(select customer_id, count(rental_id) AS num_alquileres
+	from rental
+	group by customer_id) AS num_alquileres_por_clientes
+group by num_alquileres
+order by num_alquileres ASC;
+
