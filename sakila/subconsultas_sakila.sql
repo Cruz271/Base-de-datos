@@ -176,11 +176,9 @@ FROM
 
 -- Consulta 29. Importe pagado por cada cliente — segunda versión con WITH.
 
-
 -- Consulta 30. Recuento de películas por categoría.
 
 -- Consulta 31. Recuento de películas por categoría — segunda versión con WITH.
-
 
 -- Consulta 32. Categorías con un recuento por encima de la media.
 
@@ -395,3 +393,42 @@ FROM
 -- `total_revenue` (ingreso total de la categoría)
 -- Reglas: Comparar cada categoría con la media aritmética de los ingresos totales por categoría. Incluye con valor cero las categorías sin ingresos. Si la película pertenece a varias categorías, atribuye el pago completo a cada una. Excluir las categorías que no superen dicha media. Sin duplicados.
 -- Orden: `total_revenue` DESC.
+
+-- bloque 1 ejercicio 4
+SELECT c.store_id, sum(amount) AS total_pagado_clientes, count(distinct i.inventory_id) AS numero_copias
+FROM customer c 
+	LEFT JOIN payment p on p.customer_id = c.customer_id
+    LEFT JOIN store s on s.store_id = c.store_id
+    LEFT JOIN inventory i on i.store_id = s.store_id 
+    GROUP BY c.store_id
+    order by s.store_id; 
+    -- está mal
+    -- bloque 1 ejercicio 5
+    SELECT film_id, title, length
+    FROM film
+    WHERE length > (SELECT AVG(length) FROM film)
+    ORDER BY length DESC, film_id ASC;
+    -- bloque 1 ejercicio 6
+    SELECT AVG(amount) FROM payment; -- Incorrecto
+    
+    SELECT
+		(SELECT SUM(amount) FROM payment)
+        /
+        (SELECT COUNT(customer_id) FROM customer); -- este si está bien
+        
+	-- solución final
+    
+    SELECT customer_id, first_name, last_name, sum(amount) AS total_pago
+    FROM customer join payment using(customer_id)
+    group by customer_id
+    HAVING SUM(amount) > (SELECT
+		(SELECT SUM(amount) FROM payment)
+        /
+        (SELECT COUNT(customer_id) FROM customer))
+    ORDER BY total_pago DESC, customer_id ASC;
+    
+    -- bloque 1 ejercicio 7
+    SELECT film_id, title, rating, replacement_cost
+    FROM film AS fuera
+    WHERE replacement_cost > (SELECT avg(replacement_cost) from film AS dentro WHERE fuera.rating = dentro.rating)
+    order by rating, replacement_cost DESC, film_id;
