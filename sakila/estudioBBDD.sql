@@ -368,3 +368,81 @@ SELECT film_id
 FROM inventory JOIN rental USING(inventory_id)
 GROUP BY film_id
 HAVING COUNT(DISTINCT rental_id) >=30;
+
+-- bloque 1 ejercicio 8
+
+SELECT 
+    store_id, customer_id, first_name, last_name, SUM(amount)
+FROM
+    customer cfuera
+        JOIN
+    payment p USING (customer_id)
+GROUP BY cfuera.customer_id
+HAVING SUM(amount) < (SELECT 
+        SUM(amount)
+    FROM
+        payment
+            JOIN
+        customer cdentro USING (customer_id)
+    WHERE
+        cfuera.store_id = cdentro.store_id
+            AND cdentro.customer_id != cfuera.customer_id);
+
+
+-- bloque 2 ejercicio 1
+
+SELECT actor_id, first_name, last_name
+FROM actor
+WHERE actor_id IN (
+		SELECT actor_id FROM film_actor 
+        WHERE film_id IN (
+			SELECT film_id FROM film LEFT JOIN inventory USING(film_id) LEFT JOIN rental USING(inventory_id)
+           GROUP BY film_id HAVING COUNT(rental_id) >= 30
+        )
+)
+GROUP BY actor_id
+ORDER BY last_name, first_name, actor_id;
+
+-- bloque 2 ejercicio 2
+
+(SELECT actor_id
+ FROM film JOIN film_actor USING(film_id) GROUP BY actor_id HAVING AVG(length) > 130);
+
+SELECT inventory_id, film_id, store_id
+FROM inventory
+WHERE film_id IN (SELECT film_id
+ FROM film JOIN film_actor WHERE actor_id IN (SELECT actor_id
+ FROM film_actor JOIN film USING(film_id) GROUP BY actor_id HAVING AVG(length) > 130))
+ORDER BY film_id, store_id, inventory_id;
+
+-- solución profesor
+SELECT actor_id
+FROM film_actor JOIN film USING(film_id)
+GROUP BY actor_id
+HAVING avg(length) > 130;
+-- como lo tengo yo por ahora pero claro... 
+
+SELECT distinct inventory_id, film_id, store_id
+FROM inventory JOIN film USING(film_id)
+	JOIN film_actor USING(film_id)
+    WHERE actor_id IN (SELECT actor_id
+FROM film_actor JOIN film USING(film_id)
+GROUP BY actor_id
+HAVING avg(length) > 130)
+ORDER BY film_id, store_id, inventory_id;
+
+-- bloque 2 ejercicio 3
+WITH numero_actores AS (SELECT film_id, count(actor_id) AS totales
+FROM film_actor
+GROUP BY film_id)
+SELECT rating, MAX(totales), MIN(totales), count(film_id) AS numero_peliculas
+FROM film left JOIN numero_actores USING(film_id)
+GROUP BY rating
+order by rating;
+
+-- numero de actores por película
+SELECT film_id, count(actor_id)
+FROM film_actor
+GROUP BY film_id;
+-- si quieres agrupar después de haber agrupado seguramente necesites una subconsulta en el FROM
+
