@@ -420,3 +420,4 @@ from
 group by num_alquileres
 order by num_alquileres ASC;
 
+ 
