@@ -521,3 +521,42 @@ GROUP BY customer_id
 GROUP BY customer_id
 ORDER BY total_pagado DESC, customer_id ASC
 ;
+
+-- bloque 3 ejercicio 7
+SELECT r1.rental_id, r1.customer_id, film_id, title, length
+FROM film JOIN inventory USING(film_id) JOIN rental r1 USING(inventory_id)
+WHERE rental_id  IN (
+	SELECT rental_id FROM rental r3 JOIN inventory USING(inventory_id) JOIN film USING(film_id) 
+    WHERE length > (SELECT  AVG(distinct length) FROM customer JOIN rental r2 USING(customer_id) JOIN inventory USING(inventory_id) JOIN film USING(film_id) WHERE r3.customer_id = r2.customer_id)
+)
+GROUP BY rental_id
+ORDER BY customer_id, rental_id;
+
+-- bloque 3 ejercicio 2
+SELECT film_id, title, rating
+FROM film JOIN film_actor USING(film_id)
+WHERE actor_id IN (SELECT actor_id FROM film_actor JOIN film USING(film_id) GROUP BY actor_id HAVING COUNT(distinct film_id) >= 35)
+ORDER BY title, film_id;
+
+-- bloque 3 ejercicio 5
+SELECT MAX(amount) FROM payment; -- este es el máximo que se ha pagado
+-- ¿Qué clientes pueden haber pagado eso?
+-- necesito clientes que al menos UN pago sea igual a ese máximo... como hago para solo seleccionar 1 y que el resto me de igual?
+-- pues tengo que conseguir al menos primero que haya hecho ese pago a secas 
+SELECT customer_id FROM customer JOIN payment USING(customer_id) WHERE amount = 11.99;
+-- resultado final
+SELECT customer_id, first_name, last_name, SUM(amount) AS total_pagado FROM customer JOIN payment USING(customer_id)
+WHERE customer_id IN (SELECT customer_id FROM customer JOIN payment USING(customer_id) WHERE amount =(SELECT MAX(amount) FROM payment))
+GROUP BY customer_id
+ORDER BY total_pagado DESC, customer_id ASC
+;
+
+-- bloque 2 ejercicio 6
+-- categorías -> COUNT(peliculas)>AVG(peliculas por categoría) se incluye las categorías con 0 (outer join) 
+WITH totalefect AS (SELECT category_id, name, COUNT(DISTINCT film_id) AS numero_peliculas
+FROM category LEFT JOIN film_category USING(category_id) LEFT JOIN film USING(film_id)
+GROUP BY category_id, name)
+SELECT *
+FROM totalefect
+WHERE numero_peliculas > (SELECT AVG(numero_peliculas) FROM totalefect)
+ORDER BY numero_peliculas DESC, category_id ASC;
