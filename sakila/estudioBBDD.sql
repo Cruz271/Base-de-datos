@@ -560,3 +560,44 @@ SELECT *
 FROM totalefect
 WHERE numero_peliculas > (SELECT AVG(numero_peliculas) FROM totalefect)
 ORDER BY numero_peliculas DESC, category_id ASC;
+
+
+-- bloque 1 ejercicio 3
+-- necesito el numero de alquileres y el número de clientes... creo que es que cuantos clientes han realizado por ejemplo 2 alquileres. creo asi que primero
+-- tengo que agrupar por numero_alquileres, y para eso como lo hago?
+-- es un count(rental_id) eso lo agrupo por cliente juraría yo
+SELECT customer_id, COUNT(rental_id) FROM rental GROUP BY customer_id;
+-- me está devolviendo las cosas pero ahora lo hago distinct para que salgan un número de cada y lo ordeno 
+SELECT customer_id, COUNT(distinct rental_id) FROM rental GROUP BY customer_id ORDER BY COUNT(rental_id) ASC;
+-- ahora veo que tengo un cliente que ha hecho 12, 3 que han hecho 14... etc asi que voy por buen camino.
+-- ahora lo que quiero en verdad es sacar solo el count y agruparlo fuera
+WITH cuentas AS
+(SELECT customer_id, COUNT(distinct rental_id) numero_alquileres FROM rental right JOIN customer USING(customer_id) GROUP BY customer_id )
+SELECT  numero_alquileres, COUNT(customer_id) AS numero_clientes
+FROM cuentas 
+GROUP BY numero_alquileres
+ORDER BY numero_alquileres ASC
+;
+
+
+-- bloque 3 ejercicio 3
+WITH cuentas AS (
+SELECT  inventory_id, COUNT(distinct rental_id) numero_alquileres FROM rental RIGHT JOIN inventory USING(inventory_id)  GROUP BY inventory_id
+)
+SELECT numero_alquileres, count(inventory_id) AS numero_copias 
+ FROM cuentas
+ GROUP BY numero_alquileres
+ ORDER BY numero_alquileres ASC
+;
+
+-- bloque 2 ejercicio 1
+-- peliculas alquiladas más de 30 veces no?
+SELECT actor_id, first_name, last_name
+FROM actor 
+WHERE actor_id IN (
+	SELECT actor_id FROM film_actor  JOIN film USING(film_id)  JOIN inventory USING(film_id) JOIN rental USING (inventory_id)
+WHERE film_id IN (
+SELECT  film_id FROM rental JOIN inventory USING(inventory_id) GROUP BY film_id HAVING COUNT(distinct rental_id) >= 30
+))
+ORDER BY last_name, first_name, actor_id
+;
